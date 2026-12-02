@@ -104,7 +104,7 @@ BEGIN
     END IF;
 END //
 
-FUNCIONES===================================================================== */
+-- FUNCIONES===================================================================== */
 
 -- FUNCIÓN 1: Calcular el porcentaje de merma/descarte respecto al peso neto recibido
 DROP FUNCTION IF EXISTS fn_porcentaje_merma //
