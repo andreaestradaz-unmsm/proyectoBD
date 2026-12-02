@@ -12,7 +12,7 @@ FOR EACH ROW
 BEGIN
     SET NEW.fecha_liberacion_cosecha = DATE_ADD(NEW.fecha_aplicacion_plaguicida, INTERVAL NEW.periodo_carencia DAY);
     
-    -- Actualizamos el estado del lote para reflejar que tiene un tratamiento reciente
+
     UPDATE lote_agricola 
     SET estado_fitosanitario = 'Tratamiento aplicado'
     WHERE id_lote = NEW.id_lote;
@@ -142,7 +142,7 @@ BEGIN
 END //
 
 
-PROCEDIMIENTOS====================================================================== */
+-- PROCEDIMIENTOS====================================================================== */
 
 -- PROCEDIMIENTO 1: Registrar Acta de Inspección Pre-Cosecha y actualizar estado del lote
 DROP PROCEDURE IF EXISTS sp_registrar_inspeccion_precosecha //
@@ -225,7 +225,7 @@ CREATE PROCEDURE sp_generar_pallet_trazable(
 BEGIN
     DECLARE v_siguiente_id INT;
 
-    -- Obtener el próximo ID estimado para armar el código único
+ 
     SELECT IFNULL(MAX(id_pallet), 0) + 1 INTO v_siguiente_id FROM pallet;
 
    
