@@ -1,0 +1,273 @@
+:root {
+  --acp-forest-950: #022c22;
+  --acp-forest-900: #064e3b;
+  --acp-forest-800: #065f46;
+  --acp-emerald-700: #047857;
+  --acp-emerald-600: #059669;
+  --acp-emerald-500: #10b981;
+  --acp-emerald-100: #d1fae5;
+  --acp-emerald-50: #ecfdf5;
+  --acp-bg: #f4f7f5;
+  --acp-surface: #ffffff;
+  --acp-border: #dce5df;
+  --acp-text: #0f172a;
+  --acp-muted: #475569;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--acp-bg);
+  color: var(--acp-text);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Scrollbar sutil y limpia */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #eef2f0;
+}
+::-webkit-scrollbar-thumb {
+  background: #b7c9be;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8aa696;
+}
+
+/* Cabecera con gradiente bosque agrícola */
+.acp-topbar {
+  background: linear-gradient(135deg, #022c22 0%, #064e3b 58%, #047857 100%);
+  box-shadow: 0 4px 20px rgba(2, 44, 34, 0.16);
+}
+
+/* Tarjetas SaaS */
+.acp-card {
+  background: var(--acp-surface);
+  border: 1px solid var(--acp-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px rgba(6, 78, 59, 0.03);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.acp-card-hover:hover {
+  border-color: #a7f3d0;
+  box-shadow: 0 8px 24px rgba(6, 78, 59, 0.08);
+  transform: translateY(-1px);
+}
+
+/* Pestañas principales */
+.main-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1.15rem;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #334155;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.main-nav-btn:hover {
+  background: #e7f3ec;
+  color: #064e3b;
+}
+
+.main-nav-btn.active {
+  background: #064e3b;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(6, 78, 59, 0.22);
+}
+
+/* Sub-pestañas de arquitectura y DBA */
+.subtab-btn {
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f3;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.subtab-btn:hover {
+  background: #e2ece7;
+  color: #064e3b;
+}
+
+.subtab-btn.active {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.12);
+}
+
+/* Línea de tiempo de Trazabilidad End-to-End */
+.trace-step {
+  position: relative;
+}
+
+.trace-connector {
+  position: absolute;
+  left: 23px;
+  top: 48px;
+  bottom: -20px;
+  width: 2px;
+  background: linear-gradient(to bottom, #10b981, #a7f3d0);
+}
+
+.trace-step:last-child .trace-connector {
+  display: none;
+}
+
+/* Visor interactivo con Zoom y Pan (Conceptual, Lógico y Físico) */
+.panzoom-viewport {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  overflow: hidden;
+  background-color: #f8faf9;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 20px 20px;
+  border: 1px solid var(--acp-border);
+  border-radius: 14px;
+  cursor: grab;
+  user-select: none;
+}
+
+.panzoom-viewport:active {
+  cursor: grabbing;
+}
+
+.panzoom-viewport:fullscreen {
+  height: 100vh;
+  border-radius: 0;
+  background-color: #ffffff;
+}
+
+.panzoom-stage {
+  transform-origin: 0 0;
+  will-change: transform;
+  display: inline-block;
+  padding: 32px;
+}
+
+.panzoom-stage img {
+  max-width: none;
+  display: block;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+  background: #ffffff;
+}
+
+.panzoom-stage svg {
+  max-width: none !important;
+  height: auto !important;
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+}
+
+/* Semáforo pulsante */
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+}
+
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+.dot-semaforo-green {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #10b981;
+  animation: pulse-green 2s infinite;
+}
+
+.dot-semaforo-red {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ef4444;
+  animation: pulse-red 2s infinite;
+}
+
+/* Tablas técnicas limpias */
+.acp-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.acp-table th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #f1f5f3;
+  color: #1e293b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.acp-table td {
+  padding: 0.68rem 0.9rem;
+  font-size: 0.84rem;
+  color: #334155;
+  border-bottom: 1px solid #edf2ef;
+  vertical-align: middle;
+}
+
+.acp-table tbody tr:hover td {
+  background: #f4fbf7;
+}
+
+/* Columna activa en Matriz RBAC */
+.rbac-active-col {
+  background-color: #ecfdf5 !important;
+  box-shadow: inset 2px 0 0 #10b981, inset -2px 0 0 #10b981;
+}
+
+/* Animación de aparición para alertas de negocio */
+@keyframes slideInAlert {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.alert-animate {
+  animation: slideInAlert 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}

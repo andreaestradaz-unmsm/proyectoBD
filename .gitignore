@@ -1,0 +1,17 @@
+# Entornos virtuales Python
+.venv/
+venv/
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables de entorno locales (mantener .env.example)
+.env
+backend/.env
+
+# Sistema operativo / IDE
+.DS_Store
+Thumbs.db
+.vscode/

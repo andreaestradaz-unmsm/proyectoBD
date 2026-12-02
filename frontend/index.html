@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agrícola Cerro Prieto · Trazabilidad Agroexportadora y Auditoría de Acopio</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              950: '#022c22',
+              900: '#064e3b',
+              800: '#065f46',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Mermaid.js v10 para Diagramas Lógico y Físico interactivos -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       BARRA SUPERIOR: IDENTIDAD ACP + ESTADO MYSQL + SELECTOR RBAC EN VIVO
+       ===================================================================== -->
+  <header class="acp-topbar text-white sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Marca e Identidad -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-400/15 border border-emerald-300/30 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+              Agrícola Cerro Prieto S.A.
+            </h1>
+            <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/25">
+              UNMSM · Grupo 04
+            </span>
+          </div>
+          <p class="text-xs text-emerald-100/80">
+            Sistema de Trazabilidad Agroexportadora, Control de Pequeños Productores y Auditoría de Acopio
+          </p>
+        </div>
+      </div>
+
+      <!-- Estado de Conexión en Vivo + Selector RBAC -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- Indicador MySQL 8.0 -->
+        <div id="db-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/25 border border-white/15 text-xs">
+          <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="db-status-text" class="font-medium text-emerald-50">Conectando a MySQL...</span>
+        </div>
+
+        <!-- Selector de Cuenta/Rol MySQL Real -->
+        <div class="flex items-center gap-2 bg-white/10 hover:bg-white/15 transition rounded-xl px-3 py-1.5 border border-white/20">
+          <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <div class="flex flex-col">
+            <label for="rbac-profile-select" class="text-[10px] uppercase tracking-wider text-emerald-200 font-semibold leading-none mb-0.5">
+              Sesión RBAC MySQL en Vivo
+            </label>
+            <select id="rbac-profile-select" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer pr-2">
+              <option value="usr_admin_acp" class="text-slate-900">usr_admin_acp · Administrador BD (rol_admin_bd)</option>
+              <option value="usr_inspector" class="text-slate-900">usr_inspector · Inspector de Campo (rol_inspector_campo)</option>
+              <option value="usr_balanza" class="text-slate-900">usr_balanza · Operador de Balanza (rol_operador_balanza)</option>
+              <option value="usr_calidad" class="text-slate-900">usr_calidad · Analista de Calidad (rol_analista_calidad)</option>
+              <option value="usr_logistica" class="text-slate-900">usr_logistica · Logística y Expo (rol_logistica_expo)</option>
+              <option value="env_root" class="text-slate-900">root · Cuenta Local .env (Respaldo)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Botón de Refresco General -->
+        <button id="btn-refresh-all" title="Refrescar datos desde MySQL" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 transition">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Franja informativa del Rol Activo -->
+    <div class="bg-black/20 border-t border-white/10">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/90">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="active-role-badge" class="px-2 py-0.5 rounded bg-emerald-500/30 border border-emerald-300/30 font-mono-code text-[11px] font-semibold text-emerald-100">
+            rol_admin_bd
+          </span>
+          <span id="active-role-desc">Control total sobre las 15 tablas, vistas, triggers, funciones y procedimientos.</span>
+        </div>
+        <div id="active-mysql-whoami" class="font-mono-code text-[11px] text-emerald-200/90">
+          DB: agroexportadora · localhost:3306
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       BARRA DE NAVEGACIÓN DE LOS 3 MÓDULOS PRINCIPALES
+       ===================================================================== -->
+  <div class="bg-white border-b border-slate-200 sticky top-[102px] lg:top-[92px] z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex flex-wrap items-center gap-1.5" aria-label="Módulos del sistema">
+        <button class="main-nav-btn active" data-module="cliente">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>1. Modo Cliente / Consulta Fácil</span>
+        </button>
+
+        <button class="main-nav-btn" data-module="modelos">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+          </svg>
+          <span>2. Arquitectura y Esquemas BD</span>
+        </button>
+
+        <button class="main-nav-btn" data-module="dba">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>3. Panel Técnico / Modo DBA</span>
+        </button>
+      </nav>
+
+      <div class="hidden xl:flex items-center gap-2 text-xs text-slate-500">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
+          15 Tablas (3FN) · 3 Vistas · 4 Triggers · 4 SPs · 5 Roles RBAC
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       BANNER DINÁMICO DE ALERTAS DE NEGOCIO (SQLSTATE 45000) Y SEGURIDAD RBAC
+       ===================================================================== -->
+  <div id="global-alert-wrapper" class="hidden max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
+    <div id="global-alert-box" class="alert-animate rounded-2xl p-4 sm:p-5 border shadow-lg flex items-start justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div id="global-alert-icon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"></div>
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="global-alert-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider font-mono-code"></span>
+            <h3 id="global-alert-title" class="text-sm sm:text-base font-extrabold"></h3>
+          </div>
+          <p id="global-alert-message" class="text-sm font-semibold leading-relaxed"></p>
+          <p id="global-alert-hint" class="text-xs opacity-85 hidden"></p>
+          <pre id="global-alert-sql" class="mt-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono-code text-xs overflow-x-auto hidden"></pre>
+        </div>
+      </div>
+      <button id="btn-close-alert" class="p-1.5 rounded-lg hover:bg-black/5 text-slate-500 transition shrink-0" title="Cerrar alerta">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL
+       ===================================================================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ===================================================================
+         MÓDULO 1: MODO CLIENTE / CONSULTA FÁCIL (SIN SQL)
+         =================================================================== -->
+    <section id="module-cliente" class="space-y-6">
+
+      <!-- KPIs Superiores en Vivo -->
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5" id="client-kpis-grid">
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Productores</p>
+          <p id="kpi-productores" class="text-2xl font-extrabold text-forest-900 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Padrón empadronado</p>
+        </div>
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Área Agrícola</p>
+          <p id="kpi-hectareas" class="text-2xl font-extrabold text-forest-900 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Hectáreas SUNARP/WKT</p>
+        </div>
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Lotes Aptos</p>
+          <p id="kpi-lotes" class="text-2xl font-extrabold text-emerald-700 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Habilitados p/ cosecha</p>
+        </div>
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Fruta Pagable</p>
+          <p id="kpi-peso-neto" class="text-2xl font-extrabold text-forest-900 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Peso neto acopiado (kg)</p>
+        </div>
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Liquidaciones</p>
+          <p id="kpi-monto" class="text-2xl font-extrabold text-emerald-700 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Total pagado al campo</p>
+        </div>
+        <div class="acp-card p-4">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pallets GS1/QR</p>
+          <p id="kpi-pallets" class="text-2xl font-extrabold text-forest-900 mt-1">—</p>
+          <p class="text-[11px] text-emerald-700 mt-0.5">Trazabilidad exportación</p>
+        </div>
+      </div>
+
+      <!-- Fila 1: Rastreador End-to-End de Pallet QR + Registro y Liquidación de Acopio -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- 1A. RASTREADOR DE PALLET POR CÓDIGO QR -->
+        <div class="acp-card p-5 sm:p-6 xl:col-span-7 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                Trazabilidad End-to-End · GS1-128 / QR
+              </span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">
+                Rastreador de Pallet desde Destino hasta el Agricultor
+              </h2>
+              <p class="text-xs text-slate-500">
+                Consulta en vivo mediante <code class="font-mono-code text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">CALL sp_rastrear_pallet_qr</code>
+              </p>
+            </div>
+          </div>
+
+          <!-- Buscador y Chips rápidos -->
+          <div class="space-y-3">
+            <form id="form-rastrear-pallet" class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <input
+                  type="text"
+                  id="input-pallet-qr"
+                  placeholder="Ingresa o selecciona un código QR (ej. TRZ-PAL-0001)"
+                  value="TRZ-PAL-0001"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                />
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                </svg>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-bold text-sm transition flex items-center justify-center gap-2 shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span>Rastrear Pallet</span>
+              </button>
+            </form>
+
+            <!-- Pallets rápidos disponibles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-500 mr-1">Pallets registrados:</span>
+              <div id="pallet-quick-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Selector de origen cuando un pallet consolida varios tickets/productores -->
+          <div id="pallet-origins-tabs" class="hidden pt-1"></div>
+
+          <!-- Línea de tiempo visual -->
+          <div id="pallet-timeline-container" class="pt-2">
+            <div class="text-center py-8 text-sm text-slate-400">
+              Selecciona un código de pallet para visualizar su cadena de trazabilidad completa.
+            </div>
+          </div>
+        </div>
+
+        <!-- 1B. REGISTRO Y LIQUIDACIÓN AUTOMÁTICA DE ACOPIO -->
+        <div class="acp-card p-5 sm:p-6 xl:col-span-5 space-y-5">
+          <div class="border-b border-slate-100 pb-4">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Balanza de Planta & Liquidación
+            </span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">
+              Registro y Liquidación Automática de Acopio
+            </h2>
+            <p class="text-xs text-slate-500">
+              Ejecuta <code class="font-mono-code text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">CALL sp_registrar_acopio_completo</code> · MySQL calcula merma, peso neto y pago.
+            </p>
+          </div>
+
+          <form id="form-acopio" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lote Agrícola de Procedencia *</label>
+              <select id="acopio-id-lote" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="1">Cargando lotes desde MySQL...</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Recepción *</label>
+                <input type="date" id="acopio-fecha" value="2026-12-16" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Destino de Mercado *</label>
+                <select id="acopio-mercado" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="Exportación">Exportación</option>
+                  <option value="Mercado Nacional">Mercado Nacional</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Peso Bruto (kg) *</label>
+                <input type="number" step="0.01" id="acopio-bruto" value="3800.00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tara Envases (kg) *</label>
+                <input type="number" step="0.01" id="acopio-tara" value="150.00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Descarte (kg) *</label>
+                <input type="number" step="0.01" id="acopio-descarte" value="90.00" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Tarifa por Kg (S/) *</label>
+                <input type="number" step="0.01" id="acopio-tarifa" value="4.50" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Calibre Promedio</label>
+                <input type="number" step="0.01" id="acopio-calibre" value="51.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono-code focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Motivo Principal del Descarte *</label>
+              <input type="text" id="acopio-causa" value="Daño leve de epidermis y calibre menor" required maxlength="150" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Registrar Pesaje y Liquidar en MySQL</span>
+            </button>
+          </form>
+
+          <!-- Resultado / Comprobante generado al instante -->
+          <div id="acopio-ticket-result" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- Fila 2: Semáforo Fitosanitario -->
+      <div class="acp-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Control Sanitario Pre-Cosecha
+            </span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">
+              Semáforo Fitosanitario de Lotes Agrícolas
+            </h2>
+            <p class="text-xs text-slate-500">
+              Datos en tiempo real desde <code class="font-mono-code text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">SELECT * FROM vista_alerta_fitosanitaria</code>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="semaforo-filters">
+            <button class="subtab-btn active" data-sem-filter="ALL">Todos</button>
+            <button class="subtab-btn" data-sem-filter="APTO">Aptos para Cosecha</button>
+            <button class="subtab-btn" data-sem-filter="RESTRINGIDO">En Periodo de Carencia</button>
+          </div>
+        </div>
+
+        <div id="semaforo-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="col-span-full text-center py-6 text-sm text-slate-400">Cargando semáforo fitosanitario...</div>
+        </div>
+      </div>
+
+      <!-- Fila 3: Directorio de Productores y Parcelas -->
+      <div class="acp-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Padrón Geoespacial y No Deforestación
+            </span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-1.5">
+              Directorio de Productores, Asociaciones y Parcelas Catastrales
+            </h2>
+            <p class="text-xs text-slate-500">
+              Consulta consolidada desde <code class="font-mono-code text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded">SELECT * FROM vista_productor_parcela</code>
+            </p>
+          </div>
+          <div class="relative w-full md:w-80">
+            <input
+              type="text"
+              id="input-search-productores"
+              placeholder="Buscar agricultor, asociación, sector o ubigeo..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="productores-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="col-span-full text-center py-6 text-sm text-slate-400">Cargando directorio de productores...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         MÓDULO 2: VISOR DE ARQUITECTURA Y ESQUEMAS DE BD (EXPOSICIÓN)
+         =================================================================== -->
+    <section id="module-modelos" class="hidden space-y-5">
+      <div class="acp-card p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              Ingeniería de Datos Relacional · 3FN
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-1">
+              Visor de Arquitectura, Modelamiento en 3 Niveles y Diccionario de Datos
+            </h2>
+            <p class="text-xs text-slate-500">
+              Usa la rueda del ratón para hacer zoom y arrastra el lienzo para desplazarte durante la sustentación.
+            </p>
+          </div>
+
+          <!-- Pestañas de los 4 sub-visores -->
+          <div class="flex flex-wrap gap-1.5" id="modelos-subtabs">
+            <button class="subtab-btn active" data-model-tab="conceptual">1. Modelo Conceptual</button>
+            <button class="subtab-btn" data-model-tab="logico">2. Modelo Lógico (.ldm)</button>
+            <button class="subtab-btn" data-model-tab="fisico">3. Modelo Físico (.pdm / SQL)</button>
+            <button class="subtab-btn" data-model-tab="diccionario">4. Diccionario de Datos (15 Tablas)</button>
+          </div>
+        </div>
+
+        <!-- 2.1 Sub-pestaña: MODELO CONCEPTUAL -->
+        <div id="model-pane-conceptual" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-900">Diagrama Entidad-Relación (Notación Chen):</strong> 15 entidades interconectadas desde el empadronamiento agrícola hasta el embarque marítimo.
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="out" data-pz-target="pz-conceptual">−</button>
+              <span id="pz-conceptual-scale" class="px-2 text-xs font-mono-code font-bold text-slate-700">75%</span>
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="in" data-pz-target="pz-conceptual">+</button>
+              <button class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100" data-pz-action="reset" data-pz-target="pz-conceptual">Restablecer</button>
+              <button class="px-3 py-1.5 rounded-lg bg-forest-900 text-white text-xs font-semibold hover:bg-forest-800" data-pz-action="fullscreen" data-pz-target="pz-conceptual">Pantalla Completa</button>
+            </div>
+          </div>
+
+          <div id="pz-conceptual" class="panzoom-viewport">
+            <div class="panzoom-stage">
+              <img src="/Modelo_Conceptual.jpg" alt="Modelo Conceptual E-R Agrícola Cerro Prieto" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.2 Sub-pestaña: MODELO LÓGICO -->
+        <div id="model-pane-logico" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-900">Modelo Lógico Normalizado (<code class="font-mono-code">Modelo_Logico.ldm</code>):</strong> 15 entidades, atributos tipados lógicamente, identificadores primarios y 14 relaciones con cardinalidades exactas.
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="out" data-pz-target="pz-logico">−</button>
+              <span id="pz-logico-scale" class="px-2 text-xs font-mono-code font-bold text-slate-700">90%</span>
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="in" data-pz-target="pz-logico">+</button>
+              <button class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100" data-pz-action="reset" data-pz-target="pz-logico">Restablecer</button>
+              <button class="px-3 py-1.5 rounded-lg bg-forest-900 text-white text-xs font-semibold hover:bg-forest-800" data-pz-action="fullscreen" data-pz-target="pz-logico">Pantalla Completa</button>
+            </div>
+          </div>
+
+          <div id="pz-logico" class="panzoom-viewport">
+            <div class="panzoom-stage" id="mermaid-logico-stage">
+              <div class="p-8 text-sm text-slate-500">Renderizando diagrama lógico interactivo...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.3 Sub-pestaña: MODELO FÍSICO -->
+        <div id="model-pane-fisico" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="text-xs text-slate-600">
+              <strong class="text-slate-900">Modelo Físico Relacional MySQL 8.0 (<code class="font-mono-code">Modelo_Fisico.pdm</code> + Dump):</strong> Tipos exactos InnoDB (<code class="font-mono-code">utf8mb4</code>), PKs, FKs, <code class="font-mono-code">UNIQUE</code>, 11 índices B-Tree y restricciones <code class="font-mono-code">CHECK</code>.
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="out" data-pz-target="pz-fisico">−</button>
+              <span id="pz-fisico-scale" class="px-2 text-xs font-mono-code font-bold text-slate-700">90%</span>
+              <button class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100" data-pz-action="in" data-pz-target="pz-fisico">+</button>
+              <button class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100" data-pz-action="reset" data-pz-target="pz-fisico">Restablecer</button>
+              <button class="px-3 py-1.5 rounded-lg bg-forest-900 text-white text-xs font-semibold hover:bg-forest-800" data-pz-action="fullscreen" data-pz-target="pz-fisico">Pantalla Completa</button>
+            </div>
+          </div>
+
+          <div id="pz-fisico" class="panzoom-viewport">
+            <div class="panzoom-stage" id="mermaid-fisico-stage">
+              <div class="p-8 text-sm text-slate-500">Renderizando diagrama físico MySQL 8.0...</div>
+            </div>
+          </div>
+
+          <!-- Resumen de Índices B-Tree, CHECKs y Objetos Programables -->
+          <div id="physical-specs-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- 2.4 Sub-pestaña: DICCIONARIO DE DATOS -->
+        <div id="model-pane-diccionario" class="hidden space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="relative flex-1 max-w-md">
+              <input
+                type="text"
+                id="input-search-dict"
+                placeholder="Filtrar por tabla, columna, restricción o descripción..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="select-dict-domain" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">
+                <option value="ALL">Todos los dominios (15 tablas)</option>
+                <option value="CAMPO">Padrón y Gestión Geoespacial</option>
+                <option value="SANIDAD">Control Fitosanitario e Inspección</option>
+                <option value="ACOPIO">Acopio, Balanza y Calidad</option>
+                <option value="EXPO">Empaque QR y Logística Marítima</option>
+              </select>
+              <button id="btn-dict-expand-all" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">
+                Expandir todas
+              </button>
+              <button id="btn-dict-collapse-all" class="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold hover:bg-slate-100">
+                Contraer todas
+              </button>
+            </div>
+          </div>
+
+          <div id="dictionary-accordions" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         MÓDULO 3: PANEL TÉCNICO / MODO DBA (TRIGGERS, SPs Y SEGURIDAD)
+         =================================================================== -->
+    <section id="module-dba" class="hidden space-y-6">
+
+      <!-- Sub-navegación DBA -->
+      <div class="acp-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="dba-subtabs">
+          <button class="subtab-btn active" data-dba-tab="lab">1. Laboratorio de Triggers y SPs (1 Clic)</button>
+          <button class="subtab-btn" data-dba-tab="explorer">2. Explorador de Tablas en Vivo + INSERT</button>
+          <button class="subtab-btn" data-dba-tab="rbac">3. Matriz de Seguridad RBAC</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-reset-demo" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            Restaurar Lotes de Prueba
+          </button>
+          <button id="btn-sync-sql" title="Carga objetos_programacion.sql y usuarios_y_seguridad.sql en MySQL si faltaran" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+            Sincronizar Scripts SQL en MySQL
+          </button>
+        </div>
+      </div>
+
+      <!-- 3.1 SUB-PESTAÑA: LABORATORIO DE PRUEBAS (pruebas_funcionalidad.sql) -->
+      <div id="dba-pane-lab" class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- BLOQUE A: CASOS DE ÉXITO -->
+          <div class="acp-card p-5 sm:p-6 space-y-4 border-t-4 border-t-emerald-600">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Bloque A · Flujos Automatizados Válidos
+              </span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">
+                Casos de Éxito (Cálculos Automáticos y Trazabilidad)
+              </h3>
+              <p class="text-xs text-slate-500">
+                Ejecuta en 1 clic las pruebas de éxito de <code class="font-mono-code">pruebas_funcionalidad.sql</code>.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/60 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-emerald-800 font-mono-code">CASO 1 · trg_calcular_fecha_liberacion</p>
+                  <p class="text-sm font-bold text-slate-900">Cálculo automático de fecha de liberación (+12 días)</p>
+                  <p class="text-xs text-slate-500">Aplica Abamectina al Lote 1 el 2026-12-01; corrige '2026-01-01' a '2026-12-13'.</p>
+                </div>
+                <button data-lab-case="exito_1" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  Ejecutar
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/60 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-emerald-800 font-mono-code">CASO 2 · sp_registrar_inspeccion_precosecha</p>
+                  <p class="text-sm font-bold text-slate-900">Inspección Pre-Cosecha Aprobada y Habilitación</p>
+                  <p class="text-xs text-slate-500">Verifica GlobalG.A.P. vigente + fin de carencia y habilita el Lote 1.</p>
+                </div>
+                <button data-lab-case="exito_2" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  Ejecutar
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/60 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-emerald-800 font-mono-code">CASO 3 · sp_registrar_acopio_completo</p>
+                  <p class="text-sm font-bold text-slate-900">Liquidación Automática en Balanza (5,000 kg)</p>
+                  <p class="text-xs text-slate-500">Calcula Merma = 3.13%, Peso Neto = 4,650 kg y Pago = S/ 19,530.00.</p>
+                </div>
+                <button data-lab-case="exito_3" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  Ejecutar
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/60 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-emerald-800 font-mono-code">CASO 4 · sp_generar_pallet_trazable + QR</p>
+                  <p class="text-sm font-bold text-slate-900">Generación de Código GS1/QR y Rastreo Inverso</p>
+                  <p class="text-xs text-slate-500">Crea pallet GS1-ACP correlativo, empaca caja y rastrea hasta la parcela.</p>
+                </div>
+                <button data-lab-case="exito_4" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  Ejecutar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOQUE B: PRUEBAS DE BLOQUEO DE TRIGGERS -->
+          <div class="acp-card p-5 sm:p-6 space-y-4 border-t-4 border-t-rose-600">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-rose-50 text-rose-800 border border-rose-200">
+                Bloque B · Seguridad y Reglas de Negocio (SQLSTATE 45000)
+              </span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">
+                Pruebas de Bloqueo Controlado por Triggers (Error 1644)
+              </h3>
+              <p class="text-xs text-slate-500">
+                Dispara operaciones inválidas para demostrar cómo el motor MySQL 8.0 protege la integridad sanitaria y financiera.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl border border-rose-200/80 hover:border-rose-400 bg-rose-50/30 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-rose-800 font-mono-code">ERROR 1 · trg_validar_habilitacion_cosecha</p>
+                  <p class="text-sm font-bold text-slate-900">Intentar cosechar en pleno Periodo de Carencia</p>
+                  <p class="text-xs text-slate-600">Adelanta cosecha del Lote 4 al 2026-11-10 (Clorpirifos vence 2026-11-16).</p>
+                </div>
+                <button data-lab-case="error_1" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                  Probar Bloqueo
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-rose-200/80 hover:border-rose-400 bg-rose-50/30 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-rose-800 font-mono-code">ERROR 2 · trg_validar_habilitacion_cosecha</p>
+                  <p class="text-sm font-bold text-slate-900">Habilitar lote con Certificación SENASA Vencida</p>
+                  <p class="text-xs text-slate-600">Programa cosecha en PARC-002 para 2027-05-01 (SENASA caduca 2027-02-10).</p>
+                </div>
+                <button data-lab-case="error_2" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                  Probar Bloqueo
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-rose-200/80 hover:border-rose-400 bg-rose-50/30 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-rose-800 font-mono-code">ERROR 3 · trg_validar_lote_en_acopio</p>
+                  <p class="text-sm font-bold text-slate-900">Recepcionar en Balanza un Lote NO Habilitado</p>
+                  <p class="text-xs text-slate-600">Intenta ingresar 3,000 kg del Lote 4 en estado 'Tratamiento aplicado'.</p>
+                </div>
+                <button data-lab-case="error_3" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                  Probar Bloqueo
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl border border-rose-200/80 hover:border-rose-400 bg-rose-50/30 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-rose-800 font-mono-code">ERROR 4 · trg_calcular_liquidacion_acopio</p>
+                  <p class="text-sm font-bold text-slate-900">Liquidar Ticket con Peso Neto Negativo (-100 kg)</p>
+                  <p class="text-xs text-slate-600">Simula error de digitación: Bruto 500 kg, Tara 400 kg y Descarte 200 kg.</p>
+                </div>
+                <button data-lab-case="error_4" class="btn-run-lab shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                  Probar Bloqueo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consola de Respuesta en Vivo de MySQL -->
+        <div class="acp-card p-5 sm:p-6 space-y-4 bg-slate-900 text-slate-100 border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              <h4 class="text-sm font-bold tracking-wide uppercase text-emerald-300 font-mono-code">
+                Consola de Ejecución MySQL 8.0 en Vivo
+              </h4>
+            </div>
+            <span id="lab-console-meta" class="text-xs font-mono-code text-slate-400">
+              Esperando ejecución de caso de prueba...
+            </span>
+          </div>
+          <div id="lab-console-output" class="space-y-3 text-xs font-mono-code">
+            <p class="text-slate-400">Haz clic en cualquier botón del Bloque A o Bloque B para observar la respuesta real del servidor MySQL.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.2 SUB-PESTAÑA: EXPLORADOR DE TABLAS EN VIVO + INSERT DINÁMICO -->
+      <div id="dba-pane-explorer" class="hidden space-y-5">
+        <div class="acp-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Seleccionar Tabla o Vista (15 Tablas + 3 Vistas)</label>
+                <select id="dba-table-select" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-w-[270px]"></select>
+              </div>
+              <div class="pt-5 flex items-center gap-2">
+                <button id="btn-dba-reload-table" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                  Ejecutar SELECT *
+                </button>
+                <button id="btn-toggle-insert-drawer" class="px-4 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs font-bold transition">
+                  + Nuevo Registro (INSERT)
+                </button>
+              </div>
+            </div>
+
+            <div class="relative w-full lg:w-72">
+              <input
+                type="text"
+                id="dba-table-filter"
+                placeholder="Filtrar filas en vivo..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Formulario Dinámico de Inserción -->
+          <div id="dba-insert-panel" class="hidden p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-forest-900">
+                  Insertar Registro en <code id="dba-insert-table-name" class="font-mono-code">productor</code>
+                </h4>
+                <p class="text-xs text-slate-600">Las columnas <code class="font-mono-code">AUTO_INCREMENT</code> se omiten automáticamente. Útil para demostrar <code class="font-mono-code">CHECK</code>, <code class="font-mono-code">FK</code> y permisos RBAC.</p>
+              </div>
+              <button type="button" id="btn-autofill-insert" class="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition">
+                Autocompletar Datos de Ejemplo
+              </button>
+            </div>
+
+            <form id="form-dba-dynamic-insert" class="space-y-4">
+              <div id="dba-insert-fields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="btn-cancel-insert" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">
+                  Cancelar
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                  Ejecutar INSERT INTO en MySQL
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Barra de SQL ejecutado -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-slate-900 text-xs font-mono-code text-emerald-300">
+            <span id="dba-sql-preview">SELECT * FROM `productor` LIMIT 200</span>
+            <span id="dba-query-stats" class="text-slate-400">—</span>
+          </div>
+
+          <!-- Tabla de resultados -->
+          <div class="overflow-x-auto max-h-[520px] border border-slate-200 rounded-xl" id="dba-table-results-wrap">
+            <div class="p-8 text-center text-sm text-slate-400">Selecciona una tabla para consultar sus registros en vivo.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.3 SUB-PESTAÑA: MATRIZ DE SEGURIDAD RBAC -->
+      <div id="dba-pane-rbac" class="hidden space-y-5">
+        <div class="acp-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                Principio de Mínimo Privilegio · MySQL 8.0 Roles
+              </span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1.5">
+                Matriz de Control de Acceso Basado en Roles (<code class="font-mono-code text-base">usuarios_y_seguridad.sql</code>)
+              </h3>
+              <p class="text-xs text-slate-500">
+                La columna resaltada en verde corresponde al rol activo en la barra superior. Haz clic en cualquier cabecera de rol para cambiar de usuario al instante.
+              </p>
+            </div>
+          </div>
+
+          <!-- Tabla Matriz RBAC -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="acp-table" id="rbac-matrix-table">
+              <thead>
+                <tr>
+                  <th>Objeto BD</th>
+                  <th>Tipo</th>
+                  <th data-switch-profile="usr_inspector" class="cursor-pointer hover:bg-emerald-100/60">
+                    rol_inspector_campo<br /><span class="text-[10px] font-normal text-slate-500">usr_inspector</span>
+                  </th>
+                  <th data-switch-profile="usr_balanza" class="cursor-pointer hover:bg-emerald-100/60">
+                    rol_operador_balanza<br /><span class="text-[10px] font-normal text-slate-500">usr_balanza</span>
+                  </th>
+                  <th data-switch-profile="usr_calidad" class="cursor-pointer hover:bg-emerald-100/60">
+                    rol_analista_calidad<br /><span class="text-[10px] font-normal text-slate-500">usr_calidad</span>
+                  </th>
+                  <th data-switch-profile="usr_logistica" class="cursor-pointer hover:bg-emerald-100/60">
+                    rol_logistica_expo<br /><span class="text-[10px] font-normal text-slate-500">usr_logistica</span>
+                  </th>
+                  <th data-switch-profile="usr_admin_acp" class="cursor-pointer hover:bg-emerald-100/60">
+                    rol_admin_bd<br /><span class="text-[10px] font-normal text-slate-500">usr_admin_acp</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="rbac-matrix-tbody"></tbody>
+            </table>
+          </div>
+
+          <!-- SHOW GRANTS en vivo -->
+          <div class="p-4 rounded-xl bg-slate-900 text-slate-100 space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-300 font-mono-code">
+              Privilegios Activos Verificados en MySQL (<code class="font-mono-code">SHOW GRANTS</code>):
+            </p>
+            <pre id="rbac-live-grants" class="text-xs font-mono-code text-slate-300 overflow-x-auto whitespace-pre-wrap"></pre>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        <strong class="text-slate-700">Proyecto Base de Datos I · Grupo 04</strong> — UNMSM (FISI) · Caso Agrícola Cerro Prieto S.A.
+      </p>
+      <p class="font-mono-code text-[11px]">
+        FastAPI + mysql-connector-python · MySQL 8.0 (utf8mb4 / 3FN)
+      </p>
+    </div>
+  </footer>
+
+  <!-- Lógica Completa Frontend -->
+  <script src="/app.js"></script>
+</body>
+</html>
