@@ -68,10 +68,10 @@ GRANT 'rol_analista_calidad' TO 'usr_calidad'@'%';
 GRANT 'rol_logistica_expo' TO 'usr_logistica'@'%';
 GRANT 'rol_admin_bd' TO 'usr_admin_acp'@'localhost';
 
-SET DEFAULT ROLE 'rol_inspector_campo' FOR 'usr_inspector'@'%';
-SET DEFAULT ROLE 'rol_operador_balanza' FOR 'usr_balanza'@'%';
-SET DEFAULT ROLE 'rol_analista_calidad' FOR 'usr_calidad'@'%';
-SET DEFAULT ROLE 'rol_logistica_expo' FOR 'usr_logistica'@'%';
-SET DEFAULT ROLE 'rol_admin_bd' FOR 'usr_admin_acp'@'localhost';
+SET DEFAULT ROLE 'rol_inspector_campo' TO 'usr_inspector'@'%';
+SET DEFAULT ROLE 'rol_operador_balanza' TO 'usr_balanza'@'%';
+SET DEFAULT ROLE 'rol_analista_calidad' TO 'usr_calidad'@'%';
+SET DEFAULT ROLE 'rol_logistica_expo' TO 'usr_logistica'@'%';
+SET DEFAULT ROLE 'rol_admin_bd' TO 'usr_admin_acp'@'localhost';
 
 FLUSH PRIVILEGES;
